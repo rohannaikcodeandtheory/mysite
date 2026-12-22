@@ -1,0 +1,21 @@
+kind: "CDN"
+version: "1"
+data:
+  # Internal rewrite only (no redirect): root-level US-English paths are served from /us-en/.
+  # The browser URL is unchanged. Other locales, static assets and system paths are untouched.
+  requestTransformations:
+    rules:
+      - name: us-en-root-internal-rewrite
+        when:
+          allOf:
+            # Extensionless only: any path containing a dot (.css, .js, .png, .woff2, .json, ...) is skipped.
+            - { reqProperty: path, matches: "^/[^.]*$" }
+            # Skip already-localized paths and system/static/API folders.
+            - reqProperty: path
+              doesNotMatch: "^/(us-en|de-de|en-in|en-eu|en-sea|blocks|scripts|styles|fonts|icons|tools|well-known|edge-functions|api)(/|$)"
+        actions:
+          - type: transform
+            op: replace
+            target: path
+            match: "^/(.*)$"
+            replacement: "/us-en/$1"
