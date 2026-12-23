@@ -7,6 +7,30 @@
     content="script-src 'nonce-aem' 'strict-dynamic' 'unsafe-inline' http: https:; base-uri 'self'; object-src 'none';"
     move-to-http-header="true"
   >
+  <!--
+    Fallback for root-level US-English URLs (e.g. /home -> /us-en/home) when the CDN
+    rewrite in config/cdn.yaml is not active. Runs first and synchronously; if the
+    /us-en/ page exists, it replaces this 404 document and the browser URL is unchanged.
+  -->
+  <script nonce="aem">
+    (() => {
+      const { pathname, search } = window.location;
+      if (/^\/[a-z]{2}-[a-z]{2}(\/|$)/.test(pathname) || /\.[^/]*$/.test(pathname)) return;
+      try {
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', `/us-en${pathname === '/' ? '/' : pathname}${search}`, false);
+        xhr.send();
+        if (xhr.status !== 200 || !/<main/i.test(xhr.responseText)) return;
+        const nonce = document.currentScript.nonce || document.currentScript.getAttribute('nonce');
+        const html = xhr.responseText.replace(/nonce="[^"]*"/g, `nonce="${nonce}"`);
+        document.open();
+        document.write(html);
+        document.close();
+      } catch (e) {
+        // fall through to the regular 404 page
+      }
+    })();
+  </script>
   <title>Page not found</title>
   <script nonce="aem" type="text/javascript">
     window.isErrorPage = true;
