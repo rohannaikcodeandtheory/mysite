@@ -10,9 +10,9 @@ data:
           allOf:
             # Extensionless only: any path containing a dot (.css, .js, .png, .woff2, .json, ...) is skipped.
             - { reqProperty: path, matches: "^/[^.]*$" }
-            # Skip already-localized paths and system/static/API folders.
+            # Skip paths already starting with a locale folder (us-en, nl-nl, de-de, ...). Nothing else is blocked.
             - reqProperty: path
-              doesNotMatch: "^/(us-en|de-de|en-in|en-eu|en-sea|blocks|scripts|styles|fonts|icons|tools|well-known|edge-functions|api)(/|$)"
+              doesNotMatch: "^/[a-z]{2}-[a-z]{2}(/|$)"
         actions:
           - type: transform
             op: replace
