@@ -23,6 +23,7 @@
         if (xhr.status !== 200 || !/<main/i.test(xhr.responseText)) return;
         const nonce = document.currentScript.nonce || document.currentScript.getAttribute('nonce');
         const html = xhr.responseText.replace(/nonce="[^"]*"/g, `nonce="${nonce}"`);
+        window.__usFallback = true; // tells the rest of this 404 document not to run
         document.open();
         document.write(html);
         document.close();
@@ -33,15 +34,19 @@
   </script>
   <title>Page not found</title>
   <script nonce="aem" type="text/javascript">
-    window.isErrorPage = true;
-    window.errorCode = '404';
+    if (!window.__usFallback) {
+      window.isErrorPage = true;
+      window.errorCode = '404';
+    }
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta property="og:title" content="Page not found">
-  <script nonce="aem" src="/scripts/scripts.js" type="module"></script>
+  <script nonce="aem" type="module">
+    if (!window.__usFallback) import('/scripts/scripts.js');
+  </script>
   <script nonce="aem" type="module">
     window.addEventListener('load', () => {
-      if (document.referrer) {
+      if (!window.__usFallback && document.referrer) {
         const { origin, pathname } = new URL(document.referrer);
         if (origin === window.location.origin) {
           const backBtn = document.createElement('a');
@@ -56,8 +61,9 @@
     });
   </script>
   <script nonce="aem" type="module">
-    import { sampleRUM } from '/scripts/aem.js';
-    sampleRUM('404', { source: document.referrer });
+    if (!window.__usFallback) {
+      import('/scripts/aem.js').then(({ sampleRUM }) => sampleRUM('404', { source: document.referrer }));
+    }
   </script>
   <link rel="stylesheet" href="/styles/styles.css">
   <style>
@@ -92,6 +98,13 @@
     </div>
   </main>
   <footer></footer>
+  <script nonce="aem">
+    if (window.__usFallback) {
+      // Remove the stray 404 markup the original parser appended after the replacement page.
+      document.querySelectorAll('main.error').forEach((el) => el.remove());
+      ['header', 'footer'].forEach((tag) => [...document.querySelectorAll(tag)].slice(1).forEach((el) => el.remove()));
+    }
+  </script>
 </body>
 
 </html>
