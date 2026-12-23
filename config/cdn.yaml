@@ -1,19 +1,21 @@
 kind: "CDN"
 version: "1"
-
 data:
+  # Internal rewrite only (no redirect): root-level paths are served from /us-en/.
+  # The browser URL is unchanged. Any locale folder (xx-xx, e.g. us-en, de-de, nl-nl, fr-fr)
+  # is passed through untouched, so new locales work without changing this file.
   requestTransformations:
     rules:
       - name: us-en-default-market
         when:
           allOf:
-            - reqProperty: tier
-              equals: publish
-            - reqProperty: path
-              matches: "^/(?!us-en(?:/|$)|de-de(?:/|$)|nl-nl(?:/|$)|scripts/|styles/|blocks/|icons/|fonts/|media_)(.+)$"
+            # Pages only: any path containing a dot (.css, .js, .png, .json, .ico, ...) is skipped.
+            - { reqProperty: path, matches: "^/[^.]+$" }
+            # Skip paths that already start with a locale folder.
+            - { reqProperty: path, doesNotMatch: "^/[a-z]{2}-[a-z]{2}(/|$)" }
         actions:
           - type: transform
-            reqProperty: path
             op: replace
+            target: path
             match: "^/(.+)$"
-            replacement: "/us-en/\\1"
+            replacement: "/us-en/$1"
